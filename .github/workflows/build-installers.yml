@@ -40,12 +40,15 @@ jobs:
               release/*.AppImage
               release/*.deb
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     env:
       # No Apple developer identity in CI: skip signing lookups entirely.
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
       # Shared runner IPs are rate limited for unauthenticated GitHub API
       # calls; electron-builder's downloader needs a token for release assets.
       GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,8 +66,25 @@ jobs:
         shell: bash
         run: |
           if [ -f dist-build.log ]; then
-            grep -E "⨯|Error|error TS|ELIFECYCLE|npm ERR" dist-build.log | head -40 \
-              | while IFS= read -r line; do echo "::error::$line"; done
+            # One multi-line annotation with the end of the log (%0A = newline).
+            tail -n 80 dist-build.log | tr "\n" "%0A" | sed "s/^/::error::/" | head -c 60000
+            echo
+          fi
+      - name: Push build log to ci-logs branch
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f dist-build.log ]; then
+            work="$(mktemp -d)"
+            cp dist-build.log "$work/${{ matrix.artifact }}.log"
+            cd "$work"
+            git init -q -b main
+            git config user.name "stableframe-ci"
+            git config user.email "stableframe-ci@users.noreply.github.com"
+            git add .
+            git commit -q -m "build log for run ${{ github.run_id }}"
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+            git push -q -f origin main:ci-logs
           fi
       - name: Upload build log on failure
         if: failure()
