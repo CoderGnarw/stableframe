@@ -50,7 +50,26 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run dist
+      - name: Build installers
+        shell: bash
+        run: |
+          set -o pipefail
+          npm run dist 2>&1 | tee dist-build.log
+      - name: Surface failure as annotations
+        if: failure()
+        shell: bash
+        run: |
+          if [ -f dist-build.log ]; then
+            grep -E "⨯|Error|error TS|ELIFECYCLE|npm ERR" dist-build.log | head -40 \
+              | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-log-${{ matrix.artifact }}
+          path: dist-build.log
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
