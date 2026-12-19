@@ -201,6 +201,14 @@ export const useStore = create<StoreState>((set, get) => ({
             ? "StableFrame shows sample data and makes no system changes."
             : "StableFrame will read real system information on this device.",
         });
+        // Capabilities and the demo flag live in app info; refresh them so
+        // badges and notes switch immediately instead of after a restart.
+        try {
+          const info = await getApi().getInfo();
+          set({ info });
+        } catch {
+          // Non fatal: the previous info stays visible.
+        }
       }
     } catch (error) {
       const { message } = errorInfo(error);

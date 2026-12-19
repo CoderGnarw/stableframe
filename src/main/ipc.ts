@@ -19,7 +19,7 @@ import { AdapterError, type SystemAdapter } from "./platform/types";
 import { createAdapter } from "./platform/registry";
 import type { ActivityStore } from "./store/activityStore";
 import type { SettingsStore } from "./store/settingsStore";
-import type { ConnectivityService } from "./connectivity";
+import { httpProbe, type ConnectivityService } from "./connectivity";
 
 export interface ServiceDeps {
   settingsStore: SettingsStore;
@@ -181,7 +181,12 @@ export class StableFrameService {
           }
         }
         const next = await this.deps.settingsStore.update(patch);
-        if (typeof patch.demoMode === "boolean") this.rebuildAdapter(next);
+        if (typeof patch.demoMode === "boolean") {
+          this.rebuildAdapter(next);
+          // Demo mode never probes the network; live mode gets the probe back
+          // without requiring a restart.
+          this.deps.connectivity.setProbe(next.demoMode ? null : httpProbe());
+        }
         return next;
       }
       case "net:get":

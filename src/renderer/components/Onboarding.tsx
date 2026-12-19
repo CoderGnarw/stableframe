@@ -52,6 +52,7 @@ export function Onboarding() {
           </div>
         </div>
 
+        <div className="onboarding-content">
         {step === 0 ? (
           <>
             <h1 className="onboarding-title" id="onboarding-title">
@@ -144,6 +145,7 @@ export function Onboarding() {
             </p>
           </>
         ) : null}
+        </div>
 
         <div className="onboarding-footer">
           <div className="row">

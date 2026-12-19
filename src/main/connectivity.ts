@@ -41,7 +41,7 @@ export function httpProbe(url = "https://www.msftconnecttest.com/connecttest.txt
 
 export class ConnectivityService {
   private state: NetReducerState = { ...initialNetState };
-  private readonly probe: ProbeFn | null;
+  private probe: ProbeFn | null;
   private readonly onStatus: ((status: NetStatus) => void) | undefined;
   private readonly now: () => Date;
   private readonly threshold: number;
@@ -52,6 +52,11 @@ export class ConnectivityService {
     this.onStatus = options.onStatus;
     this.now = options.now ?? (() => new Date());
     this.threshold = options.threshold ?? defaultNetOptions.failureThreshold;
+  }
+
+  /** Swap the reachability probe when the user toggles demo mode at runtime. */
+  setProbe(probe: ProbeFn | null): void {
+    this.probe = probe;
   }
 
   status(): NetStatus {

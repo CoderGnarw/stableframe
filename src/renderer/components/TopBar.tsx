@@ -21,6 +21,7 @@ export function TopBar() {
   const updateCheck = useStore((state) => state.updateCheck);
   const checkUpdates = useStore((state) => state.checkUpdates);
   const pushToast = useStore((state) => state.pushToast);
+  const saveSettings = useStore((state) => state.saveSettings);
 
   const offline = net.state === "offline";
 
@@ -32,7 +33,19 @@ export function TopBar() {
           /
         </span>
         <strong aria-current="page">{TITLES[view]}</strong>
-        {info?.demo ? <DemoBadge /> : null}
+        {info?.demo ? (
+          <>
+            <DemoBadge />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => void saveSettings({ demoMode: false })}
+              aria-label="Switch from demo data to live system data"
+            >
+              Use live data
+            </Button>
+          </>
+        ) : null}
       </div>
 
       <div className="topbar-right">
