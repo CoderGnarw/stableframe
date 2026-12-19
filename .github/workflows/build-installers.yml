@@ -1,0 +1,58 @@
+name: build-installers
+
+# Builds the desktop installers. Public repo, so runners are free.
+# Manual run from the Actions tab, or push a v* tag to cut a release build.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  package:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            artifact: StableFrame-windows-x64
+            path: release/*.exe
+          - os: macos-latest
+            artifact: StableFrame-macos
+            path: release/*.dmg
+          - os: ubuntu-latest
+            artifact: StableFrame-linux
+            path: |
+              release/*.AppImage
+              release/*.deb
+    runs-on: ${{ matrix.os }}
+    env:
+      # No Apple developer identity in CI: skip signing lookups entirely.
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error

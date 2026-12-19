@@ -41,9 +41,25 @@ npm run build          # production renderer bundle + electron main
 
 `npm run dev` serves the UI at http://localhost:5173. Without Electron's IPC bridge the renderer automatically uses an in-browser demo bridge with labeled sample data and a visible banner, so the whole UI can be exercised in a normal browser.
 
-### Packaging
+### Building installers
 
-`npm run dist` runs electron-builder for your platform. Signing and notarization are not configured yet (see Limitations).
+On a normal development machine (Windows for the `.exe`):
+
+```bash
+npm install
+npm run dist          # NSIS installer -> release/StableFrame Setup 0.1.0.exe
+```
+
+Other platforms: `npm run dist:linux` (AppImage + deb) and `npm run dist:mac` (dmg).
+
+CI does the same thing on every run: the `build-installers` workflow
+(`.github/workflows/build-installers.yml`) runs typecheck, lint, and tests, then
+builds installers on Windows, macOS, and Linux runners. Start it from the
+Actions tab (Run workflow) or push a `v*` tag; the installers appear as
+downloadable artifacts on the finished run.
+
+Signing and notarization are not configured yet, so the installers are
+unsigned (see Limitations).
 
 ## Safety model
 

@@ -41,11 +41,6 @@
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac"
   },
-  "dependencies": {
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
-    "zustand": "^5.0.4"
-  },
   "devDependencies": {
     "@types/node": "^22.13.0",
     "@types/react": "^19.1.0",
@@ -58,10 +53,13 @@
     "eslint": "^9.20.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.15.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
     "typescript": "^5.7.3",
     "typescript-eslint": "^8.24.0",
     "vite": "^6.1.0",
-    "vitest": "^3.0.5"
+    "vitest": "^3.0.5",
+    "zustand": "^5.0.4"
   },
   "build": {
     "appId": "io.stableframe.app",
@@ -85,24 +83,39 @@
       ],
       "category": "System",
       "maintainer": "StableFrame contributors",
-      "synopsis": "Safe maintenance and updates for gaming PCs"
+      "synopsis": "Safe maintenance and updates for gaming PCs",
+      "icon": "build/icon.png"
     },
     "mac": {
       "target": [
         "dmg"
       ],
       "category": "public.app-category.utilities",
-      "hardenedRuntime": true
+      "hardenedRuntime": true,
+      "icon": "build/icon.png"
     },
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
-      "verifyUpdateCodeSignature": true
+      "icon": "build/icon.ico",
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StableFrame",
+      "uninstallDisplayName": "StableFrame",
+      "differentialPackage": false,
+      "installerIcon": "build/icon.ico"
     }
   }
 }
