@@ -43,6 +43,9 @@ jobs:
     env:
       # No Apple developer identity in CI: skip signing lookups entirely.
       CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      # Shared runner IPs are rate limited for unauthenticated GitHub API
+      # calls; electron-builder's downloader needs a token for release assets.
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
