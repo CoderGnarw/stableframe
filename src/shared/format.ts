@@ -3,6 +3,13 @@
 const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
 /** Human readable byte size, for example "1.4 GB". */
+/** Strip Electron's IPC error prefix so toasts read like plain sentences. */
+export function cleanErrorMessage(message: string): string {
+  return message
+    .replace(/^Error invoking remote method '[^']+': /, "")
+    .replace(/^Error: /, "");
+}
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
   if (bytes < 1024) return `${Math.round(bytes)} B`;

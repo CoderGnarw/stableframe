@@ -21,6 +21,8 @@ import type {
   UpdateItem,
 } from "../../shared/types";
 import { getApi } from "../api/bridge";
+import { cleanErrorMessage } from "../../shared/format";
+import { OFFLINE_ERROR_MESSAGE } from "../../shared/net/connectivity";
 
 export type ViewId = "hub" | "system" | "updates" | "cleanup" | "activity" | "settings";
 
@@ -95,11 +97,21 @@ interface StoreState {
 }
 
 function errorInfo(error: unknown): { code?: string; message: string } {
-  if (error && typeof error === "object") {
-    const e = error as { code?: string; message?: string };
-    return { code: e.code, message: e.message ?? "Unknown error." };
-  }
-  return { message: String(error) };
+  const raw =
+    error && typeof error === "object" && "message" in error
+      ? String((error as { message?: unknown }).message ?? "Unknown error.")
+      : String(error);
+  const message = cleanErrorMessage(raw);
+  // Electron drops custom properties like `code` when an error crosses IPC,
+  // so recover the offline marker from the message itself.
+  const code =
+    error && typeof error === "object" && "code" in error
+      ? (error as { code?: unknown }).code
+      : undefined;
+  return {
+    code: typeof code === "string" ? code : message.includes(OFFLINE_ERROR_MESSAGE) ? "offline" : undefined,
+    message,
+  };
 }
 
 export const useStore = create<StoreState>((set, get) => ({

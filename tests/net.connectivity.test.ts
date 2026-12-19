@@ -8,6 +8,7 @@ import {
   requiresNetwork,
   type NetReducerState,
 } from "../src/shared/net/connectivity";
+import { ConnectivityService } from "../src/main/connectivity";
 
 const at = "2026-12-19T12:00:00.000Z";
 const later = "2026-12-19T12:00:05.000Z";
@@ -147,5 +148,52 @@ describe("offline documentation helpers", () => {
 
   it("uses a sane default threshold", () => {
     expect(defaultNetOptions.failureThreshold).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("ConnectivityService gating", () => {
+  it("allows network work right after the OS reports it is back online", () => {
+    // Regression: startup dispatches os-online, which lands in "checking".
+    // The old strict isOnline() gate then blocked every update check forever
+    // because nothing could confirm "online" behind the gate.
+    const service = new ConnectivityService({ probe: null });
+    service.setOsOnline(true);
+    expect(service.status().state).toBe("checking");
+    expect(service.networkAllowed()).toBe(true);
+  });
+
+  it("blocks network work only in a confirmed offline state", () => {
+    const service = new ConnectivityService({ probe: null });
+    service.setOsOnline(false);
+    expect(service.networkAllowed()).toBe(false);
+
+    service.setOsOnline(true);
+    expect(service.networkAllowed()).toBe(true);
+
+    service.reportFailure("timeout");
+    service.reportFailure("timeout");
+    expect(service.status().state).toBe("offline");
+    expect(service.networkAllowed()).toBe(false);
+
+    service.reportSuccess();
+    expect(service.networkAllowed()).toBe(true);
+  });
+
+  it("settles a checking state to online on retry when no probe exists", async () => {
+    const service = new ConnectivityService({ probe: null });
+    service.setOsOnline(true);
+    expect(service.status().state).toBe("checking");
+
+    const status = await service.check();
+    expect(status.state).toBe("online");
+    expect(service.networkAllowed()).toBe(true);
+  });
+
+  it("keeps a checking state blocked while the OS reports offline", async () => {
+    const service = new ConnectivityService({ probe: null });
+    service.setOsOnline(false);
+    const status = await service.check();
+    expect(status.state).toBe("offline");
+    expect(service.networkAllowed()).toBe(false);
   });
 });

@@ -3,6 +3,7 @@
 // All results come from the labeled demo dataset, never from the real system,
 // and every public result carries demo: true so the UI can label it.
 
+import { OFFLINE_ERROR_MESSAGE } from "../net/connectivity";
 import type {
   AdapterCapabilities,
   CleanupApplyRequest,
@@ -142,10 +143,7 @@ export class DemoEngine {
 
   private requireOnline(): void {
     if (!this.isOnline()) {
-      throw new DemoError(
-        "offline",
-        "This check needs a connection. StableFrame is offline, so results would be incomplete.",
-      );
+      throw new DemoError("offline", OFFLINE_ERROR_MESSAGE);
     }
   }
 

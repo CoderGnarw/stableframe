@@ -20,6 +20,7 @@ import { createAdapter } from "./platform/registry";
 import type { ActivityStore } from "./store/activityStore";
 import type { SettingsStore } from "./store/settingsStore";
 import { httpProbe, type ConnectivityService } from "./connectivity";
+import { OFFLINE_ERROR_MESSAGE } from "../shared/net/connectivity";
 
 export interface ServiceDeps {
   settingsStore: SettingsStore;
@@ -82,7 +83,7 @@ export class StableFrameService {
       deps: {
         homeDir: this.deps.homeDir,
         userDataDir: this.deps.userDataDir,
-        isOnline: () => this.deps.connectivity.isOnline(),
+        isOnline: () => this.deps.connectivity.networkAllowed(),
       },
     });
   }
@@ -225,13 +226,11 @@ export class StableFrameService {
           : [];
         return this.wrapError(() =>
           this.handleWithProgress(body.operationId as string | undefined, async (handle) => {
-            const online = this.deps.connectivity.isOnline();
+            const online = this.deps.connectivity.networkAllowed();
             if (!online) {
               this.deps.connectivity.pause("updates:check");
               throw Object.assign(
-                new Error(
-                  "This check needs a connection. StableFrame is offline, so results would be incomplete.",
-                ),
+                new Error(OFFLINE_ERROR_MESSAGE),
                 { code: "offline" },
               );
             }

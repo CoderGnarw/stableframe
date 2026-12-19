@@ -4,6 +4,7 @@
 // network requests, and results are marked demo. Connectivity can be
 // simulated from Settings to evaluate offline behavior.
 
+import { OFFLINE_ERROR_MESSAGE } from "../../shared/net/connectivity";
 import type {
   ActivityEntry,
   ApiEvent,
@@ -157,7 +158,7 @@ export function createDemoBridge(): StableFrameApi {
     if (!isOnline()) {
       throw apiError(
         "offline",
-        "This check needs a connection. StableFrame is offline, so results would be incomplete.",
+        OFFLINE_ERROR_MESSAGE,
       );
     }
   }

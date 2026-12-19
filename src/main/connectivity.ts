@@ -97,8 +97,14 @@ export class ConnectivityService {
     this.dispatch({ type: "resume", operation });
   }
 
-  isOnline(): boolean {
-    return this.state.state === "online";
+  /**
+   * True unless connectivity is confirmed down. "checking" counts as allowed:
+   * the operating system reports a link, and the attempt itself will confirm
+   * or deny reachability. Previously this required a confirmed "online" state
+   * that nothing could reach on startup, which blocked every update check.
+   */
+  networkAllowed(): boolean {
+    return this.state.state !== "offline";
   }
 
   /**
@@ -106,7 +112,14 @@ export class ConnectivityService {
    * Without a configured probe the current OS derived state is returned.
    */
   async check(): Promise<NetStatus> {
-    if (!this.probe) return this.status();
+    if (!this.probe) {
+      // No probe (demo mode): trust the OS. Confirm a checking state so a
+      // manual retry can settle back to online instead of staying stuck.
+      if (!this.state.osOffline && this.state.state === "checking") {
+        this.reportSuccess();
+      }
+      return this.status();
+    }
     if (this.probing) {
       await this.probing;
       return this.status();

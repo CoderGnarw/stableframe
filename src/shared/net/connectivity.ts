@@ -31,6 +31,10 @@ export interface NetOptions {
 
 export const defaultNetOptions: NetOptions = { failureThreshold: 2 };
 
+/** The one offline error message, shared by the gate, the demo engine, and the UI. */
+export const OFFLINE_ERROR_MESSAGE =
+  "This check needs a connection. StableFrame is offline, so results would be incomplete.";
+
 export const initialNetState: NetReducerState = {
   state: "online",
   consecutiveFailures: 0,
@@ -118,7 +122,10 @@ export function reduceNet(
 }
 
 export function isNetworkAllowed(state: NetReducerState): boolean {
-  return state.state === "online";
+  // "checking" means the OS reports a link and reachability is unconfirmed:
+  // allow the attempt and let its outcome settle the state. Only a confirmed
+  // offline state blocks network work.
+  return state.state !== "offline";
 }
 
 /** Human explanation of what works while offline. */
