@@ -52,11 +52,13 @@ npm run dist          # NSIS installer -> release/StableFrame Setup 0.1.0.exe
 
 Other platforms: `npm run dist:linux` (AppImage + deb) and `npm run dist:mac` (dmg).
 
-CI does the same thing on every run: the `build-installers` workflow
-(`.github/workflows/build-installers.yml`) runs typecheck, lint, and tests, then
-builds installers on Windows, macOS, and Linux runners. Start it from the
-Actions tab (Run workflow) or push a `v*` tag; the installers appear as
-downloadable artifacts on the finished run.
+CI does the same thing on every run: the
+[`build-installers` workflow](https://github.com/CoderGnarw/stableframe/actions/workflows/build-installers.yml)
+runs typecheck, lint, and tests, then builds installers on Windows, macOS, and
+Linux runners. Start it from the Actions tab (Run workflow) or push a `v*` tag;
+the installers appear as downloadable artifacts on the finished run. Tag builds
+also publish the Windows installer to the `ci-artifacts` branch for plain `git`
+fetch.
 
 Signing and notarization are not configured yet, so the installers are
 unsigned (see Limitations).
