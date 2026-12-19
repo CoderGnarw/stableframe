@@ -30,6 +30,8 @@ export interface ServiceDeps {
   appVersion: string;
   platformLabel: string;
   sendEvent: (event: ApiEvent) => void;
+  /** Opens a validated url in the system browser or launcher. */
+  openExternal: (url: string) => Promise<void>;
 }
 
 const ALLOWED_CHANNELS = new Set([
@@ -159,6 +161,15 @@ export class StableFrameService {
       }
       case "settings:get":
         return this.deps.settingsStore.get();
+      case "app:openExternal": {
+        const url = body.url;
+        // Only https for docs and steam for launcher handoffs. Nothing else.
+        if (typeof url !== "string" || !/^(https:\/\/|steam:\/\/)/i.test(url)) {
+          throw new Error("Only https and steam links can be opened.");
+        }
+        await this.deps.openExternal(url);
+        return { opened: true };
+      }
       case "settings:set": {
         const patch = (body.patch ?? {}) as Partial<Settings>;
         // Re-validate exclusions here even though the renderer already did.

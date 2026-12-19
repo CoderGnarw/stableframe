@@ -2,7 +2,8 @@
 // Sets up a hardened window, wires settings, activity, connectivity, and
 // the IPC service, and keeps all external navigation out of the app.
 
-import { app, BrowserWindow, ipcMain, Menu, net, shell } from "electron";
+import { app, BrowserWindow, dialog, Menu, net, shell } from "electron";
+import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
 import { ActivityStore } from "./store/activityStore";
@@ -13,6 +14,17 @@ import { StableFrameService, registerIpc } from "./ipc";
 const isDev = Boolean(process.env.ELECTRON_RENDERER_URL);
 
 let mainWindow: BrowserWindow | null = null;
+
+/** Best effort startup log so failures are diagnosable from the user data dir. */
+function logStartup(line: string): void {
+  try {
+    const dir = app.getPath("userData");
+    fs.mkdirSync(dir, { recursive: true });
+    fs.appendFileSync(path.join(dir, "main.log"), `[${new Date().toISOString()}] ${line}\n`);
+  } catch {
+    // Logging must never break startup.
+  }
+}
 
 function platformLabel(): string {
   switch (process.platform) {
@@ -101,6 +113,22 @@ async function createWindow(): Promise<void> {
   });
 
   mainWindow.once("ready-to-show", () => mainWindow?.show());
+  // Fallback: some GPU or compositing setups never emit ready-to-show, and a
+  // hidden window with no fallback looks like a process that does nothing.
+  mainWindow.webContents.once("did-finish-load", () => {
+    setTimeout(() => {
+      if (mainWindow && !mainWindow.isVisible()) {
+        mainWindow.show();
+        logStartup("window shown via did-finish-load fallback");
+      }
+    }, 800);
+  });
+  mainWindow.webContents.on("did-fail-load", (_event, code, description, url) => {
+    if (code === -3) return; // ERR_ABORTED is normal during navigation.
+    const message = `Loading the interface failed (${code} ${description}) at ${url}.`;
+    logStartup(message);
+    dialog.showErrorBox("StableFrame failed to start", message);
+  });
 
   // No navigation away from the app; allowed schemes open in the system browser.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -117,7 +145,12 @@ async function createWindow(): Promise<void> {
   if (isDev && process.env.ELECTRON_RENDERER_URL) {
     await mainWindow.loadURL(process.env.ELECTRON_RENDERER_URL);
   } else {
-    await mainWindow.loadFile(path.join(__dirname, "../../dist/index.html"));
+    try {
+      await mainWindow.loadFile(path.join(__dirname, "../../dist/index.html"));
+    } catch (error) {
+      // did-fail-load reports the details; keep running so the user sees it.
+      logStartup(`loadFile failed: ${String(error)}`);
+    }
   }
 }
 
@@ -150,20 +183,11 @@ app.whenReady().then(async () => {
     appVersion: app.getVersion(),
     platformLabel: platformLabel(),
     sendEvent: (event) => mainWindow?.webContents.send("sf:event", event),
+    openExternal: (url) => shell.openExternal(url),
   });
   await service.initialize();
 
   registerIpc(service);
-
-  // External links only over https, opened in the system browser.
-  ipcMain.handle("app:openExternal", async (_event, url: unknown) => {
-    // https for docs, steam for launcher handoff. Nothing else is allowed.
-    if (typeof url !== "string" || !/^(https:\/\/|steam:\/\/)/i.test(url)) {
-      throw new Error("Only https and steam links can be opened.");
-    }
-    await shell.openExternal(url);
-    return { opened: true };
-  });
 
   buildMenu();
   await createWindow();
@@ -171,6 +195,16 @@ app.whenReady().then(async () => {
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) void createWindow();
   });
+}).catch((error: unknown) => {
+  // A rejected startup chain used to leave a headless process with no window
+  // and no message. Report it visibly and exit.
+  const message = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  logStartup(`startup failed: ${message}`);
+  dialog.showErrorBox(
+    "StableFrame failed to start",
+    `${message}\n\nA log was written to ${path.join(app.getPath("userData"), "main.log")}`,
+  );
+  app.quit();
 });
 
 app.on("window-all-closed", () => {
